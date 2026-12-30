@@ -15,8 +15,11 @@ const TAG: string = 'BleProvisioner';
 const PERMISSION: Permissions = 'ohos.permission.ACCESS_BLUETOOTH';
 const CONNECT_TIMEOUT: number = 15000;
 const MTU_TIMEOUT: number = 5000;
-/** 固件不回传进度，JSON 有误时也不回传，所以必须自己计时 */
-const RESULT_TIMEOUT: number = 60000;
+/**
+ * 固件不回传进度，JSON 有误时也不回传，所以必须自己计时。
+ * 固件最多扫描 8 次、连接 8 次，再等 30 秒获取地址，失败时可能要几分钟才有结果。
+ */
+const RESULT_TIMEOUT: number = 300000;
 const TARGET_MTU: number = 512;
 /** ATT 协议头占 3 字节 */
 const ATT_HEADER: number = 3;
@@ -140,7 +143,7 @@ export class BleProvisioner {
           // 固件回传结果后会主动断开；若结果已收到，下面的 reject 不起作用
           connected.reject('连接玩偶失败，请靠近一些再试');
           mtuReady.reject('与玩偶的连接断开了，请重试');
-          result.reject('玩偶断开了连接，但没有收到配网结果。请看指示灯：紫灯表示失败，需要重新配网');
+          result.reject('玩偶断开了连接，但没有收到配网结果。如果玩偶又亮起黄灯，说明没有成功，请重试');
         }
       });
       client.on('BLEMtuChange', (mtu: number) => mtuReady.resolve(mtu));
@@ -179,10 +182,10 @@ export class BleProvisioner {
       rx.characteristicValue = payload.buffer.slice(payload.byteOffset, payload.byteOffset + payload.length);
       await client.writeCharacteristicValue(rx, ble.GattWriteType.WRITE_NO_RESPONSE);
 
-      onStage('玩偶正在连接 Wi-Fi…');
-      const ok = await result.wait(RESULT_TIMEOUT, '玩偶一直没有回应，请看指示灯后重试');
+      onStage('玩偶正在连接 Wi-Fi，最多几分钟…');
+      const ok = await result.wait(RESULT_TIMEOUT, '玩偶一直没有回应，请等它亮黄灯后重试');
       if (!ok) {
-        throw new Error('玩偶没有连上 Wi-Fi。请核对密码，并确认是 2.4GHz 网络');
+        throw new Error('玩偶没有连上 Wi-Fi。请核对名称和密码，并确认是 2.4GHz 网络；等玩偶重新亮黄灯后再试');
       }
     } catch (err) {
       const e = err as BusinessError;

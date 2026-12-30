@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "福气小羊家长端"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "福气小羊家长端"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "福气小羊"
+    },
+    {
+      "name": "bluetooth_reason",
+      "value": "用于搜索附近的玩偶，并把 Wi-Fi 信息发送给它"
+    }
+  ]
+}
